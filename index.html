@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja" data-ls-dark="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>そらくる｜空のごきげん、先どり</title>
+<meta name="description" content="そらくる（SoraQru）。今日・明日の天気と気温、気圧の変化の目安を、時間ごとの色の帯でひと目で。無料・登録なし。地点はこの端末の中だけに覚えます。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="そらくる（SoraQru）">
+<meta property="og:title" content="そらくる｜空のごきげん、先どり">
+<meta property="og:description" content="今日・明日の天気と、気圧の変化の目安を、時間ごとの色の帯でひと目で。">
+<meta property="og:url" content="https://katsuan.github.io/soraqru/">
+<meta property="og:image" content="https://katsuan.github.io/soraqru/ogp.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="そらくる（SoraQru）：空のごきげん、先どり">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#eef1fd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16151a" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://api.open-meteo.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://katsuan.github.io/oqrn/shared/ui.css?v=20261117232934">
+<link rel="stylesheet" href="style.css?v=202612052242">
+</head>
+<body>
+<main class="ls-page ls-stack">
+  <header class="ls-brand">
+    <h1 class="ls-brand-name"><img class="ls-brand-icon" src="icon.svg" alt="" width="30" height="30">そらくる</h1>
+    <img class="ls-brand-logo" src="logo.svg" alt="SoraQru" width="97" height="28">
+  </header>
+  <p class="ls-brand-copy">空のごきげん、先どり</p>
+
+  <!-- 地点の切りかえ -->
+  <nav id="placeBar" class="ls-chips place-bar" aria-label="地点"></nav>
+
+  <!-- 地点を足す（押したとき・現在地が使えないとき） -->
+  <section id="addPanel" class="ls-panel" aria-labelledby="addTitle" hidden>
+    <h2 id="addTitle" class="ls-panel-title"><span class="ls-icon" data-icon="place" aria-hidden="true"></span>地点を足す</h2>
+    <p id="geoNote" class="ls-hint geo-note" hidden></p>
+    <form id="searchForm" class="search-row" role="search">
+      <input id="searchInput" class="ls-input" type="search" maxlength="40" placeholder="地名（例：名古屋）" autocomplete="off" enterkeyhint="search" aria-label="地名">
+      <button class="ls-button is-primary" type="submit">探す</button>
+    </form>
+    <p id="searchError" class="ls-hint is-error" role="alert" hidden></p>
+    <ul id="results" class="results" aria-label="見つかった地点"></ul>
+    <div id="nameBox" class="name-box" hidden>
+      <p class="sub-title">「<span id="pickedName"></span>」をなんと呼ぶ？</p>
+      <!-- 入力枠の中の左にしるし [📍 呼び名]（Q キットの ls-pickfield。ろくが・さくせん盤・つづくと同じ形）。
+           しるしを押したとき・呼び名を入れているあいだは、下に選べるしるし（しっぽがしるしを指す） -->
+      <div class="ls-field">
+        <span class="ls-label" id="placeNameLabel">しるしと呼び名（呼び名はなくてもOK）</span>
+        <div id="placeField" class="ls-pickfield">
+          <button id="emojiBtn" class="ls-pickfield-btn" type="button" aria-controls="emojiPick"><span id="emojiNow">📍</span></button>
+          <input id="placeName" maxlength="12" placeholder="例：実家・職場" autocomplete="off" enterkeyhint="done" aria-labelledby="placeNameLabel">
+        </div>
+        <div id="emojiPick" class="ls-picker" role="radiogroup" aria-label="しるし" style="--cols: 10" hidden>
+          <div id="emojiItems" class="emoji-items"></div>
+          <!-- カスタム：好きな絵文字1つ -->
+          <input id="emojiCustom" class="ls-picker-custom" maxlength="8" placeholder="✏️" autocomplete="off" enterkeyhint="done" aria-label="カスタムのしるし（好きな絵文字を1つ）">
+        </div>
+      </div>
+      <button id="savePlace" class="ls-button is-primary is-block" type="button"><span class="ls-icon" data-icon="add" aria-hidden="true"></span>地点を覚える</button>
+    </div>
+    <div class="form-actions">
+      <button id="useHere" class="ls-button is-block" type="button"><span class="ls-icon" data-icon="place" aria-hidden="true"></span>いまの場所を足す</button>
+      <button id="addCancel" class="ls-button is-block" type="button">やめる</button>
+    </div>
+  </section>
+
+  <!-- 受けとったリンクの地点（覚えるまで、この中だけ） -->
+  <section id="visitPanel" class="ls-panel visit" hidden>
+    <p class="visit-text"><span id="visitFrom">送ってもらった</span>「<b id="visitName"></b>」<span id="visitWhen"></span>を見ています</p>
+    <div class="form-actions">
+      <button id="visitSave" class="ls-button is-primary is-block" type="button"><span class="ls-icon" data-icon="add" aria-hidden="true"></span>この地点を覚える</button>
+      <button id="visitClose" class="ls-button is-block" type="button">閉じる</button>
+    </div>
+  </section>
+
+  <!-- いま -->
+  <section id="nowPanel" class="ls-panel now" aria-labelledby="nowPlace" aria-busy="true">
+    <div class="now-head">
+      <h2 id="nowPlace" class="now-place">現在地</h2>
+      <span id="nowAt" class="now-at"></span>
+    </div>
+    <div id="nowBody" class="now-body">
+      <div class="ls-skeleton now-skeleton"></div>
+    </div>
+    <p id="nowNote" class="ls-hint now-note" hidden></p>
+    <button id="retry" class="ls-button is-block" type="button" hidden><span class="ls-icon" data-icon="refresh" aria-hidden="true"></span>もう一度</button>
+    <!-- くらぶボットとつないだ人だけ：この地点を、ボットの天気の知らせに足す（ボットのトークに文を入れて開く） -->
+    <a id="notifyBtn" class="ls-button is-block" href="#" hidden><span class="ls-icon" data-icon="bell" aria-hidden="true"></span>この地点を、くらぶボットの知らせに足す</a>
+  </section>
+
+  <!-- 今日・明日 -->
+  <div id="days" class="ls-stack"></div>
+
+  <!-- 送る -->
+  <section id="sendPanel" class="ls-panel" aria-label="家族や友だちに送る" hidden>
+    <p class="ls-hint">天気と、気圧の変化の目安が大きくなる時間を、1日1枚のカードにして送れます。送る日は、次の画面で選べます。</p>
+    <button id="openSend" class="ls-button is-block line is-oqrn" type="button">カードでおくるん</button>
+  </section>
+
+  <div class="ls-folds">
+    <details class="ls-fold" id="aboutFold">
+      <summary><span class="ls-fold-icon ls-icon" data-icon="gauge" aria-hidden="true"></span>気圧の変化の目安について</summary>
+      <div class="ls-fold-body">
+        <ul class="legend" aria-label="色の意味"></ul>
+        <p class="ls-hint">これから6時間で、気圧がどれだけ下がるかで4つに分けています（上がるほうは数えません。下がりはじめる少し前から知らせます）。2 hPa 未満＝通常、3.5 hPa 未満＝やや注意、4 hPa 未満＝注意、それ以上＝警戒。</p>
+        <p class="ls-hint">天気予報の気圧から出した目安で、体調の予測や診断ではありません。つらいときは無理をせず、お医者さんに相談してね。</p>
+      </div>
+    </details>
+
+    <!-- 天気の知らせ（くらぶボット）。確かめがすむまで出さない（?preview=notify で開いたときだけ app.js が出す） -->
+    <details class="ls-fold" id="notifyFold" hidden>
+      <summary><span class="ls-fold-icon ls-icon" data-icon="bell" aria-hidden="true"></span>天気の知らせを LINE で受けとる（くわしい人向け）</summary>
+      <div class="ls-fold-body">
+        <p class="ls-hint">雨・気圧の変化・気温の大きな変わり目がある日だけ、決めた時間に知らせるボットを、自分で持てます。くらぶのツール共通の「くらぶボット」の、☁️ 天気の機能です。配布用のシートをコピーして、自分の公式アカウントとつなぎます（30分くらい・無料）。</p>
+        <a class="ls-button is-block" href="https://katsuan.github.io/qlove-bot/docs/setup.html" target="_blank" rel="noopener"><span class="ls-icon" data-icon="notebook" aria-hidden="true"></span>つなぎ方を見る</a>
+        <p class="sub-title">🔗 くらぶボットとつなぐ</p>
+        <p class="ls-hint">ボットの GAS エディタで showWebhookUrl を実行したときの、② の URL（合言葉なし）を入れます。くらぶのほかのツールも、同じ URL を読みます（LINE の中とブラウザは、それぞれで入れます）。</p>
+        <div class="search-row">
+          <input id="botUrl" class="ls-input" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" enterkeyhint="done" aria-label="くらぶボットの URL">
+          <button id="botSave" class="ls-button is-primary" type="button">つなぐ</button>
+        </div>
+        <p id="botStatus" class="ls-hint" role="status"></p>
+        <button id="botClear" class="link" type="button" hidden>つなぐのをやめる</button>
+      </div>
+    </details>
+
+    <details class="ls-fold" id="placesFold">
+      <summary><span class="ls-fold-icon ls-icon" data-icon="lock" aria-hidden="true"></span>覚えた地点<span id="placesMeta" class="ls-fold-meta"></span></summary>
+      <div class="ls-fold-body">
+        <p class="ls-hint">地点と天気の結果は、この端末（ブラウザ）の中だけに残します。現在地は 1km くらいに丸めて覚えます。地名（市区町村）を調べるときだけ、100m くらいに丸めた位置を国土地理院に送ります（残しません）。</p>
+        <ul id="placeList" class="place-list"></ul>
+        <button id="clearAll" class="link danger" type="button">この端末の記録をすべて消す</button>
+      </div>
+    </details>
+  </div>
+
+  <p class="credit">天気データ：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener">CC BY 4.0</a>）<br>現在地の地名：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a></p>
+  <p id="status" class="status" role="status"></p>
+  <div data-tool-share></div>
+</main>
+
+<!-- カードで送る：送る日（今日・明日）を、カードの見本つきの札で選ぶ（さくせん盤の送る画面と同じ形） -->
+<div id="sendSheet" class="ls-sheet send-sheet" hidden>
+  <div class="ls-sheet-card" role="dialog" aria-modal="true" aria-labelledby="sendSheetTitle">
+    <p id="sendSheetTitle" class="ls-sheet-title">カードでおくるん</p>
+    <div class="card-picks">
+      <label class="pick"><input id="pickToday" type="checkbox" checked><b>今日</b><span id="previewToday" class="pick-preview"></span></label>
+      <label class="pick"><input id="pickTomorrow" type="checkbox" checked><b>明日</b><span id="previewTomorrow" class="pick-preview"></span></label>
+    </div>
+    <a id="cardBtn" class="ls-button is-block line is-oqrn" href="#">カードでおくるん</a>
+    <p class="ls-hint">2枚なら、1つのメッセージに横に並びます。カードのボタンから、その地点のそらくるが開きます。</p>
+    <button id="sendCancel" class="ls-sheet-cancel" type="button">やめる</button>
+  </div>
+</div>
+
+<script src="https://katsuan.github.io/oqrn/shared/qlove-bot.js?v=20261117232934"></script>
+<script src="https://katsuan.github.io/oqrn/shared/oqrn.js?v=20261117232934"></script>
+<script src="https://katsuan.github.io/oqrn/shared/ui.js?v=20261117232934" defer></script>
+<script type="module" src="app.js?v=202612052242"></script>
+<script src="https://katsuan.github.io/oqrn/shared/tool-share.js?v=20261117232934" data-tool="soraqru" defer></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});</script>
+</body>
+</html>
